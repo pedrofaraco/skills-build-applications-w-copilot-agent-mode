@@ -127,8 +127,45 @@ export async function getLeaderboard() {
   }));
 }
 
-export async function suggestWorkouts(_userEmail: string) {
-  return Workout.find().limit(1).lean();
+export async function suggestWorkouts(userEmail: string) {
+  // Find user by email
+  const user = await User.findOne({ email: userEmail });
+  if (!user) {
+    throw Object.assign(new Error('User not found'), { status: 404 });
+  }
+
+  // Get user's recent activities to identify patterns
+  const recentActivities = await Activity.find({ user: user._id }).sort({ occurredAt: -1 }).limit(5).lean();
+
+  // Extract the most recent activity type or use the user's fitness goal
+  const activityType = recentActivities[0]?.type;
+  const fitnessGoal = user.fitnessGoal;
+
+  // Try to match a workout by fitness goal first, then by activity type
+  let workout = await Workout.findOne({ focus: fitnessGoal }).lean();
+
+  let reason = '';
+  if (workout) {
+    if (activityType && activityType === fitnessGoal) {
+      reason = `Matches your recent ${activityType} activity and ${fitnessGoal} goal`;
+    } else {
+      reason = `Aligns with your ${fitnessGoal} fitness goal`;
+    }
+  } else if (activityType) {
+    // Fallback: try to match by recent activity type
+    workout = await Workout.findOne({ focus: activityType }).lean();
+    if (workout) {
+      reason = `Matches your recent ${activityType} activity`;
+    }
+  }
+
+  // If still no match, just get any workout
+  if (!workout) {
+    workout = await Workout.findOne().lean();
+    reason = 'Available workout suggestion';
+  }
+
+  return workout ? [{ ...workout, reason }] : [];
 }
 
 export { User };
