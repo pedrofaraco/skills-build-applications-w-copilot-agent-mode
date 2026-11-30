@@ -2,7 +2,12 @@ import mongoose from 'mongoose';
 import { Activity, Team, User, Workout } from '../models/index.js';
 
 export async function listActivities() {
-  return Activity.find().populate('user').populate('team').lean();
+  const activities = await Activity.find().lean();
+  return activities.map((activity) => ({
+    ...activity,
+    user: activity.user.toString(),
+    team: activity.team.toString(),
+  }));
 }
 
 export async function createActivity(input: unknown) {
@@ -46,7 +51,8 @@ export async function createActivity(input: unknown) {
     occurredAt: new Date(),
   });
 
-  return activity.toObject();
+  const doc = activity.toObject();
+  return { ...doc, user: doc.user.toString(), team: doc.team.toString() };
 }
 
 export async function listTeams() {
