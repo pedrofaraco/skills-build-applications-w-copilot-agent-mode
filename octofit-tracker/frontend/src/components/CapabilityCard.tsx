@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
 
 type Props = {
   title: string;
@@ -13,8 +13,10 @@ export function CapabilityCard({ title, description, emptyMessage, children, loa
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const memoizedLoadData = useCallback(() => loadData?.(), []);
+
   useEffect(() => {
-    if (!loadData) {
+    if (!memoizedLoadData) {
       setLoading(false);
       return;
     }
@@ -23,7 +25,7 @@ export function CapabilityCard({ title, description, emptyMessage, children, loa
       try {
         setLoading(true);
         setError(null);
-        const result = await loadData();
+        const result = await memoizedLoadData();
         setData(result);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'An error occurred');
@@ -33,7 +35,7 @@ export function CapabilityCard({ title, description, emptyMessage, children, loa
     };
 
     fetchData();
-  }, [loadData]);
+  }, [memoizedLoadData]);
 
   const content =
     loading ? (

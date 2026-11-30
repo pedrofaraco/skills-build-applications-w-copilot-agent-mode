@@ -22,6 +22,17 @@ export async function createActivity(input: unknown) {
     throw Object.assign(new Error('Activity requires userId, teamId, type, and minutes'), { status: 400 });
   }
 
+  // Validate minutes is a positive number
+  if (Number(minutes) <= 0) {
+    throw Object.assign(new Error('Activity minutes must be greater than 0'), { status: 400 });
+  }
+
+  // Validate type is in enum
+  const validTypes = ['run', 'walk', 'cycle', 'swim', 'strength'];
+  if (!validTypes.includes(String(type))) {
+    throw Object.assign(new Error(`Activity type must be one of: ${validTypes.join(', ')}`), { status: 400 });
+  }
+
   // Validate ObjectId format
   if (!mongoose.Types.ObjectId.isValid(String(userId)) || !mongoose.Types.ObjectId.isValid(String(teamId))) {
     throw Object.assign(new Error('userId and teamId must be valid ObjectIds'), { status: 400 });
@@ -40,7 +51,7 @@ export async function createActivity(input: unknown) {
   }
 
   // Compute points: 1 point per minute as base
-  const points = Number(minutes) > 0 ? Number(minutes) : 0;
+  const points = Number(minutes);
 
   const activity = await Activity.create({
     user: userId,
@@ -75,10 +86,14 @@ export async function createTeam(input: unknown) {
     throw Object.assign(new Error('Team requires name'), { status: 400 });
   }
 
-  // Create team with optional mascot and members
+  if (!mascot) {
+    throw Object.assign(new Error('Team requires mascot'), { status: 400 });
+  }
+
+  // Create team with members
   const team = await Team.create({
     name,
-    mascot: mascot || '',
+    mascot,
     members: Array.isArray(members) ? members : [],
   });
 
