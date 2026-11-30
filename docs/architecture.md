@@ -30,20 +30,20 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: React components with React Query hooks to fetch and manage data from the API, using Bootstrap for styling. Each page (Activities, Teams, Leaderboard, Workouts) will display a loading state, error alert, or empty state while awaiting API responses.
+- Logic tier decision: Express routes with TypeScript service classes handling business logic. Each endpoint validates input, queries the data layer, and returns structured responses with appropriate HTTP status codes (201 for creates, 400 for validation errors, 404 for not found).
+- Data tier decision: Mongoose schemas with built-in validation for required fields, enums for activity types and fitness goals. Models will enforce referential integrity via ObjectId references to users and teams.
+- Activity tracking approach: POST /api/activities validates userId and teamId as valid references, computes points from type and minutes, records occurredAt as current timestamp. GET /api/activities returns all activities with user and team data populated.
+- Team management approach: POST /api/teams requires name, validates it is non-empty with 400 response, accepts optional mascot and members array. GET /api/teams returns all teams with their members populated.
+- Leaderboard approach: GET /api/leaderboard uses MongoDB aggregation to group activities by team, sum points, sort descending, and add 1-based rank. Returns array of {teamName, totalPoints, rank}.
+- Workout suggestions approach: GET /api/workouts/suggestions/:userEmail finds the user by email, queries their recent activities, matches a suggestion from the seeded workouts database whose focus aligns with their goal or activity patterns. Returns 404 if user not found, 200 with suggestions array on success.
 
 ## Test plan
 
 Record the commands you run and what each failure means.
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+- Data-tier command: `npm run test:data --prefix octofit-tracker/backend` — Validates Mongoose schema requirements (required fields, types, enums). **Currently failing**: User, Team, Activity, and Workout models lack required field validation. Must define validators before API can validate input.
+- API command: `npm run test:api --prefix octofit-tracker/backend` — Tests endpoint behavior against contract (correct status codes, proper validation, response structure). **Currently failing**: All endpoints return 501 (not implemented); need routes that accept requests, validate input (return 400 for invalid), create records (return 201), and fetch data (return 200). Leaderboard needs aggregation; workout suggestions need activity pattern matching.
+- Frontend command: `npm test --prefix octofit-tracker/frontend` — Tests React components render correct data, handle loading/error/empty states, and call API correctly. **Currently failing**: All pages show "Implementation pending"; need components that fetch data via API client, display loading/error states, and render lists or leaderboard with accessible labels.
+- Backend build command: `npm run build --prefix octofit-tracker/backend` — Compiles TypeScript. Run after schema and route implementation.
+- Frontend build command: `npm run build --prefix octofit-tracker/frontend` — Compiles React and Vite. Run after component implementation.
