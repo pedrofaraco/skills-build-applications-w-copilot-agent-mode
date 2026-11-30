@@ -1,11 +1,52 @@
+import mongoose from 'mongoose';
 import { Activity, Team, User, Workout } from '../models/index.js';
 
 export async function listActivities() {
-  return Activity.find().lean();
+  return Activity.find().populate('user').populate('team').lean();
 }
 
-export async function createActivity(_input: unknown) {
-  throw Object.assign(new Error('Activity validation is not implemented yet'), { status: 501 });
+export async function createActivity(input: unknown) {
+  if (!input || typeof input !== 'object') {
+    throw Object.assign(new Error('Activity request body must be an object'), { status: 400 });
+  }
+
+  const { userId, teamId, type, minutes } = input as Record<string, unknown>;
+
+  // Validate required fields
+  if (!userId || !teamId || !type || minutes === undefined) {
+    throw Object.assign(new Error('Activity requires userId, teamId, type, and minutes'), { status: 400 });
+  }
+
+  // Validate ObjectId format
+  if (!mongoose.Types.ObjectId.isValid(String(userId)) || !mongoose.Types.ObjectId.isValid(String(teamId))) {
+    throw Object.assign(new Error('userId and teamId must be valid ObjectIds'), { status: 400 });
+  }
+
+  // Check user exists
+  const user = await User.findById(userId);
+  if (!user) {
+    throw Object.assign(new Error('User not found'), { status: 404 });
+  }
+
+  // Check team exists
+  const team = await Team.findById(teamId);
+  if (!team) {
+    throw Object.assign(new Error('Team not found'), { status: 404 });
+  }
+
+  // Compute points: 1 point per minute as base
+  const points = Number(minutes) > 0 ? Number(minutes) : 0;
+
+  const activity = await Activity.create({
+    user: userId,
+    team: teamId,
+    type,
+    minutes: Number(minutes),
+    points,
+    occurredAt: new Date(),
+  });
+
+  return activity.toObject();
 }
 
 export async function listTeams() {
