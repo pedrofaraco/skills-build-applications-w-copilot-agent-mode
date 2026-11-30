@@ -56,11 +56,37 @@ export async function createActivity(input: unknown) {
 }
 
 export async function listTeams() {
-  return Team.find().lean();
+  const teams = await Team.find().lean();
+  return teams.map((team) => ({
+    ...team,
+    members: team.members.map((id) => id.toString()),
+  }));
 }
 
-export async function createTeam(_input: unknown) {
-  throw Object.assign(new Error('Team validation is not implemented yet'), { status: 501 });
+export async function createTeam(input: unknown) {
+  if (!input || typeof input !== 'object') {
+    throw Object.assign(new Error('Team request body must be an object'), { status: 400 });
+  }
+
+  const { name, mascot, members } = input as Record<string, unknown>;
+
+  // Validate required fields
+  if (!name) {
+    throw Object.assign(new Error('Team requires name'), { status: 400 });
+  }
+
+  // Create team with optional mascot and members
+  const team = await Team.create({
+    name,
+    mascot: mascot || '',
+    members: Array.isArray(members) ? members : [],
+  });
+
+  const doc = team.toObject();
+  return {
+    ...doc,
+    members: doc.members.map((id) => id.toString()),
+  };
 }
 
 export async function getLeaderboard() {
